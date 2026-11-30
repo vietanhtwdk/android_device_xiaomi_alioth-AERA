@@ -11,6 +11,10 @@ on:
         description: "Branch of this device tree"
         required: true
         default: "hyperos-a13"
+      BUILD_VARIANT:
+        description: "user = adbd without root; eng/userdebug = adb root shell"
+        required: true
+        default: "eng"
 
 jobs:
   build:
@@ -69,7 +73,7 @@ jobs:
           export AERA_BUILD_TYPE=Alpha AERA_USE_BUSYBOX_BINARY=1
           export USE_CCACHE=1 CCACHE_EXEC="$(command -v ccache)"
           export CCACHE_DIR=/home/runner/aera/.ccache CCACHE_MAXSIZE=8G
-          lunch twrp_alioth-bp2a-user
+          lunch twrp_alioth-bp2a-${{ inputs.BUILD_VARIANT }}
           (while true; do echo "[mem] $(date +%T) $(free -m | awk '/Mem/{print $3"/"$2" MB"}') swap $(free -m | awk '/Swap/{print $3"/"$2" MB"}')"; sleep 60; done) &
           MON=$!
           m -j4 adbd bootimage
