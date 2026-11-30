@@ -22,8 +22,12 @@ BOARD_KERNEL_IMAGE_NAME := Image
 BOARD_KERNEL_CMDLINE := androidboot.hardware=qcom androidboot.console=ttyMSM0 androidboot.memcg=1 lpm_levels.sleep_disabled=1 msm_rtb.filter=0x237 service_locator.enable=1 androidboot.usbcontroller=a600000.dwc3 swiotlb=2048 loop.max_part=7 cgroup.memory=nokmem,nosocket reboot=panic_warm androidboot.fstab_suffix=qcom androidboot.init_fatal_reboot_target=recovery kpti=off
 BOARD_MKBOOTIMG_ARGS += --header_version $(BOARD_BOOT_HEADER_VERSION)
 # Bootloader Keymaster must see the installed ROM version, not recovery userspace.
-ALIOTH_RECOVERY_OS_VERSION ?= 17.0.0
-ALIOTH_RECOVERY_SECURITY_PATCH ?= 2026-10
+# hyperos-a13 branch: Xiaomi.eu HyperOS 1.0.10.0 (Android 13). Its boot image
+# is assumed to carry the system patch 2024-03. Keep this at or below the
+# installed boot patch: a higher value can make Keymaster upgrade the metadata
+# key, which the installed ROM then rejects.
+ALIOTH_RECOVERY_OS_VERSION ?= 13.0.0
+ALIOTH_RECOVERY_SECURITY_PATCH ?= 2024-03
 BOARD_MKBOOTIMG_ARGS += --os_version $(ALIOTH_RECOVERY_OS_VERSION) --os_patch_level $(ALIOTH_RECOVERY_SECURITY_PATCH)
 BOARD_BOOTIMAGE_PARTITION_SIZE := 201326592
 BOARD_VENDOR_BOOTIMAGE_PARTITION_SIZE := 100663296

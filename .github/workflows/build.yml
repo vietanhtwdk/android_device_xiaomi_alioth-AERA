@@ -1,0 +1,91 @@
+name: Build AERA (alioth)
+
+on:
+  workflow_dispatch:
+    inputs:
+      MANIFEST_BRANCH:
+        description: "AERA-Recovery-Alioth manifest branch"
+        required: true
+        default: "aera-16.0"
+      DEVICE_TREE_BRANCH:
+        description: "Branch of this device tree"
+        required: true
+        default: "hyperos-a13"
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    permissions:
+      contents: write
+    steps:
+      - name: Set up tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y repo git-lfs ccache
+          sudo apt-get clean
+          git config --global user.name "${{ github.actor }}"
+          git config --global user.email "${{ github.actor }}@users.noreply.github.com"
+
+      # Ubuntu 26 runner: one ~145 GB root disk. Free it directly; do not use
+      # maximize-build-space (it left / with 99 MB on this image).
+      - name: Free disk space and add swap
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc \
+            /usr/local/.ghcup /opt/hostedtoolcache/CodeQL /usr/local/share/boost \
+            /usr/local/share/powershell /usr/share/swift /opt/microsoft
+          sudo docker image prune -af >/dev/null 2>&1 || true
+          sudo swapoff -a || true
+          sudo rm -f /swapfile /mnt/swapfile
+          sudo fallocate -l 24G /swapfile
+          sudo chmod 600 /swapfile
+          sudo mkswap /swapfile >/dev/null
+          sudo swapon /swapfile
+          sudo mkdir -p /home/runner/aera
+          sudo chown runner:runner /home/runner/aera
+          free -h
+          df -h /
+
+      - name: Sync source
+        working-directory: /home/runner/aera
+        run: |
+          repo init -u https://github.com/AERA-Recovery-Alioth/android_manifest.git \
+            -b "${{ inputs.MANIFEST_BRANCH }}" --depth=1 --no-use-superproject --git-lfs
+          repo sync -c --force-sync --no-clone-bundle --no-tags --optimized-fetch -j"$(nproc)"
+          df -h /
+
+      - name: Use this device tree branch
+        working-directory: /home/runner/aera
+        run: |
+          rm -rf device/xiaomi/alioth
+          git clone --depth=1 -b "${{ inputs.DEVICE_TREE_BRANCH }}" \
+            "https://github.com/${{ github.repository }}" device/xiaomi/alioth
+          grep -n "ALIOTH_RECOVERY_" device/xiaomi/alioth/BoardConfig.mk
+
+      - name: Build boot image
+        working-directory: /home/runner/aera
+        run: |
+          source build/envsetup.sh
+          export AERA_BUILD_TYPE=Alpha AERA_USE_BUSYBOX_BINARY=1
+          export USE_CCACHE=1 CCACHE_EXEC="$(command -v ccache)"
+          export CCACHE_DIR=/home/runner/aera/.ccache CCACHE_MAXSIZE=8G
+          lunch twrp_alioth-bp2a-user
+          (while true; do echo "[mem] $(date +%T) $(free -m | awk '/Mem/{print $3"/"$2" MB"}') swap $(free -m | awk '/Swap/{print $3"/"$2" MB"}')"; sleep 60; done) &
+          MON=$!
+          m -j4 adbd bootimage
+          kill $MON
+          ls -la out/target/product/alioth/
+
+      - name: Upload release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: alioth-${{ inputs.DEVICE_TREE_BRANCH }}-${{ github.run_id }}
+          name: AERA alioth ${{ inputs.DEVICE_TREE_BRANCH }} ${{ github.run_id }}
+          prerelease: true
+          body: |
+            Built from branch ${{ inputs.DEVICE_TREE_BRANCH }}.
+            Test only with `fastboot boot boot.img`; do not flash.
+          files: |
+            /home/runner/aera/out/target/product/alioth/boot.img
+            /home/runner/aera/out/target/product/alioth/AERA*.zip
+          fail_on_unmatched_files: false
