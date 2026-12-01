@@ -18,7 +18,8 @@
 >   applies the two patches above. Local builds must run the same commands as
 >   its "Apply HyperOS fixes" step.
 >
-> Working on that device: display, touch, decryption, MTP, adb (root), Wi-Fi.
+> Working on that device: display, touch, decryption, MTP, adb (root), Wi-Fi,
+> vibration.
 
 Android 16 recovery userspace for POCO F3 / Redmi K40 (alioth) and Mi 11X
 (aliothin), using the maintained Linux 4.19 kernel and Android 17-compatible
