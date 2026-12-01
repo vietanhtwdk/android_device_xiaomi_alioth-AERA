@@ -17,8 +17,13 @@ on property:sys.aera.wlan.up=1
     start aera-wlan-mac
     mkdir /vendor/firmware_mnt 0755 root root
     mount vfat /dev/block/bootdevice/by-name/modem${ro.boot.slot_suffix} /vendor/firmware_mnt ro context=u:object_r:vendor_alioth_recovery_firmware_file:s0
-    mkdir /data/vendor/wifi 0770 root wifi
-    mkdir /data/vendor/wifi/sockets 0770 root wifi
+    # cnss-daemon keeps its socket and calibration files in /data/vendor/wifi.
+    # Give it a RAM copy instead of the ROM's data: a socket left there by
+    # recovery is unlabeled, Android's cnss-daemon cannot unlink it and Wi-Fi
+    # stays off in the ROM. The bind only happens when /data is decrypted.
+    mkdir /tmp/aera-vendor-wifi 0770 root wifi
+    mkdir /tmp/aera-vendor-wifi/sockets 0770 root wifi
+    mount none /tmp/aera-vendor-wifi /data/vendor/wifi bind
     start aera-cnss-daemon
     write /sys/devices/platform/soc/b0000000.qcom,cnss-qca6390/fs_ready 1
     write /dev/wlan "ON "
