@@ -1,0 +1,15 @@
+diff --git a/aeraui/components/ui_components.hpp b/aeraui/components/ui_components.hpp
+index a838bd34..9358b9e2 100644
+--- a/aeraui/components/ui_components.hpp
++++ b/aeraui/components/ui_components.hpp
+@@ -162,6 +162,10 @@ inline void FitButtonLabel(lv_obj_t *button) {
+                   {&lv_font_montserrat_32, &lv_font_montserrat_28,
+                    &lv_font_montserrat_24, &lv_font_montserrat_20,
+                    &lv_font_montserrat_18, &lv_font_montserrat_16});
++  // The label box spans the button, so centre the text inside it too.
++  // Otherwise icon-only buttons (list, +, check, refresh) that are refitted
++  // after CenterButtonContent show the glyph at the left edge.
++  lv_obj_set_style_text_align(label, LV_TEXT_ALIGN_CENTER, 0);
+   lv_obj_center(label);
+ }
+ 

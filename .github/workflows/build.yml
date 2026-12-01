@@ -66,6 +66,19 @@ jobs:
             "https://github.com/${{ github.repository }}" device/xiaomi/alioth
           grep -n "ALIOTH_RECOVERY_" device/xiaomi/alioth/BoardConfig.mk
 
+      # HyperOS-specific fixes kept on this branch:
+      # - kernel: let the AW8697 vibrator probe with the HyperOS dtbo
+      # - bootable/recovery: patches in patches/bootable_recovery/
+      - name: Apply HyperOS fixes
+        working-directory: /home/runner/aera
+        run: |
+          python3 device/xiaomi/alioth/tools/patch-aw8697-kernel.py \
+            device/xiaomi/alioth/prebuilt/Image
+          for p in device/xiaomi/alioth/patches/bootable_recovery/*.patch; do
+            echo "Applying $p"
+            git -C bootable/recovery apply --verbose "$PWD/$p"
+          done
+
       - name: Build boot image
         working-directory: /home/runner/aera
         run: |

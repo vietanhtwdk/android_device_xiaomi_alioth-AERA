@@ -1,5 +1,25 @@
 # AERA Recovery for Xiaomi Alioth
 
+> **Branch `hyperos-a13`:** for Xiaomi.eu HyperOS 1.0 (Android 13), tested on a
+> Redmi K40 running HyperOS 1.0.10.0 with `fastboot boot` only. Differences
+> from `aera-16.0`:
+>
+> - Boot header 13.0.0 / 2024-03 (`ALIOTH_RECOVERY_*` in `BoardConfig.mk`),
+>   kept at or below the installed ROM so decryption works.
+> - `/etc/firmware/wlan/qca_cld/WCNSS_qcom_cfg.ini`: HyperOS's `/vendor`
+>   hides the ramdisk copy, so Wi-Fi failed to start without it.
+> - `tools/patch-aw8697-kernel.py` patches `prebuilt/Image` at build time: the
+>   HyperOS dtbo has `vib_effect_max` 193 but only 175 `vib_rtp_time`
+>   entries, which the AW8697 driver rejected, so the vibrator never probed.
+>   The patch clamps `effect_max` instead.
+> - `patches/bootable_recovery/` is applied to `bootable/recovery`: centres
+>   icon-only toolbar buttons.
+> - The GitHub Actions workflow builds `eng` by default (adb runs as root) and
+>   applies the two patches above. Local builds must run the same commands as
+>   its "Apply HyperOS fixes" step.
+>
+> Working on that device: display, touch, decryption, MTP, adb (root), Wi-Fi.
+
 Android 16 recovery userspace for POCO F3 / Redmi K40 (alioth) and Mi 11X
 (aliothin), using the maintained Linux 4.19 kernel and Android 17-compatible
 wrapped-key decryption services. Device-specific source is independent of Evo.
